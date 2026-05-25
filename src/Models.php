@@ -2,18 +2,16 @@
 
 namespace classicframework\models;
 
-use classicframework\core\App;
-
 class Models
 {
-  protected $app = null;
+  protected $db = null;
   protected $config = array();
   protected $instances = array();
   protected $map = array();
 
-  public function __construct(App $app, $config = array())
+  public function __construct($db = null, $config = array())
   {
-    $this->app = $app;
+    $this->db = $db;
     $this->config = is_array($config) ? $config : array();
   }
 
@@ -25,19 +23,25 @@ class Models
       return $this->instances[$name];
     }
 
-    $class = 'app\\models\\' . $name;
+    $namespace = $this->model_namespace();
+
+    if ($namespace === '') {
+      return null;
+    }
+
+    $class = $namespace . '\\' . $name;
 
     if (!class_exists($class)) {
       throw new \Exception('Model not found: ' . $class);
     }
 
-    $model = new $class($this->app);
+    $model = new $class($this->db);
     $this->instances[$name] = $model;
 
     return $model;
   }
 
-  public function resolve($name, $app = null)
+  public function resolve($name, $container = null)
   {
     $name = (string) $name;
 
@@ -45,7 +49,13 @@ class Models
       return $this->map[$name];
     }
 
-    $class = 'app\\models\\' . $name;
+    $namespace = $this->model_namespace();
+
+    if ($namespace === '') {
+      return null;
+    }
+
+    $class = $namespace . '\\' . $name;
 
     if (!class_exists($class)) {
       $this->map[$name] = null;
@@ -55,5 +65,12 @@ class Models
     $this->map[$name] = $this->get($name);
 
     return $this->map[$name];
+  }
+
+  protected function model_namespace()
+  {
+    return isset($this->config['namespace'])
+      ? trim((string) $this->config['namespace'], '\\')
+      : '';
   }
 }

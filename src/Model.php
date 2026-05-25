@@ -2,22 +2,29 @@
 
 namespace classicframework\models;
 
-use classicframework\core\App;
-
 class Model
 {
-  protected $app = null;
+  protected $db = null;
   protected $table = '';
   protected $primary_key = 'id';
 
-  public function __construct(App $app)
+  public function __construct($db = null)
   {
-    $this->app = $app;
+    $this->db = $db;
+  }
+
+  public function set_db($db)
+  {
+    $this->db = $db;
   }
 
   public function db()
   {
-    return $this->app->get_service('db');
+    if (!is_object($this->db)) {
+      throw new \Exception('Model database service is missing.');
+    }
+
+    return $this->db;
   }
 
   public function find($type = 'all', $options = array())
@@ -55,7 +62,6 @@ class Model
   public function find_first($options = array())
   {
     $options['limit'] = 1;
-
     $rows = $this->find_all($options);
 
     return isset($rows[0]) ? $rows[0] : null;
